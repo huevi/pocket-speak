@@ -1,56 +1,36 @@
 # Pocket Speak
 
-Pocket Speak reads selected English text aloud on your Mac. Select text and press **Option–Escape** to start. Press it again to stop.
+Use **Alba (Pocket TTS)** as an English system voice on your Mac. Select text, press **⌥ Esc** to read it aloud, and press it again to stop. Speech runs offline after setup.
 
-## Install
+## Install Alba
 
-You need macOS 14 or newer, an Apple Silicon Mac or an Intel Mac with AVX2, and Apple’s Command Line Tools. If needed, install the tools with `xcode-select --install`.
+You need macOS 14 or newer, Apple Silicon or an Intel Mac with AVX2, and Apple’s Command Line Tools. If you haven’t used Git on this Mac, run `xcode-select --install` in Terminal and finish the installation first.
 
-```sh
-git clone https://github.com/huevi/pocket-speak.git
-cd pocket-speak
-./scripts/build.sh
-```
-
-Move **build/Pocket Speak.app** to your **Applications** folder, then open it from there.
-
-## First launch
-
-1. Click **Download** to get the English model and five voices (about 252 MB).
-2. Click **Play Sample**, then **Continue**.
-3. Click **Open Accessibility Settings** and enable Pocket Speak so it can read selected text.
-4. Select the sample text and press **Option–Escape** to try it.
-
-## Everyday use
-
-Click the **speech bubble** in the menu bar to change **Voice** or **Speed**, reopen setup, or turn on **Open at Login**. **Stop Speaking** appears while a read is active.
-
-If you hear Apple’s voice instead, open **System Settings → Accessibility → Read & Speak** and turn off or change the shortcut for **Speak Selection**.
-
-## Update an existing install
-
-1. Quit the app from its menu.
-2. Keep a backup of the old app outside Applications. Put the new app in the same Applications location, then open it.
-3. If setup asks for Accessibility again, remove the old entry under **Privacy & Security → Accessibility** and add the updated app from Applications.
-
-## Privacy and storage
-
-Speech runs offline after setup. Selected text stays on your Mac. Models are stored in `~/Library/Application Support/Pocket Speak/English Model v4`.
-
-## Verify a build
-
-The build is ad-hoc signed. Intel builds have been tested on hardware. Apple Silicon still needs a hardware test.
+**1. Paste this into Terminal.** If you already have this branch checked out, run just `./install.sh` in the repository.
 
 ```sh
-assets="$(mktemp -d)"
-./scripts/build.sh --check download "$assets"
-./scripts/build.sh --check offline "$assets"
+git clone --branch system-voice https://github.com/huevi/pocket-speak.git &&
+cd pocket-speak &&
+./install.sh
 ```
 
-These checks test download retry, all five voices, and offline sample playback.
+The installer downloads and verifies about 233 MB, builds **Pocket Voice.app**, installs it in Applications and checks that macOS can see Alba. Keep the app installed. You can close Terminal and leave the app closed.
+
+**2. Choose Alba in System Settings.** Go to **Accessibility → Read & Speak** (called **Spoken Content** on some versions). Turn on **Speak selection**. Open **System voice** and select **English (United States) → Pocket TTS → Alba (Pocket TTS)**. Click **Done** if prompted.
+
+**3. Try it.** In TextEdit, select a sentence and press **Option–Escape**. Click **1×** on the floating controller to change speed. If the controller is hidden, open the info button next to **Speak selection** and set **Show controller** to **Always**.
+
+Already using the original Pocket Speak menu bar app? Quit it and turn off **Open at Login** in its menu first. Both modes use the same shortcut. The [optional menu bar app](docs/menu-bar.md) offers five voices and has separate setup instructions.
+
+## Update or troubleshoot
+
+- **Update** from this folder with `git pull --ff-only && ./install.sh`.
+- **Check registration** with `./install.sh --check`. Preview the installed voice with `say -v 'Alba (Pocket TTS)' 'Hello from Alba.'`.
+- **Still hearing Apple’s voice?** Confirm the English system voice is Alba. If the preview works, finish any reading and quit **AXVisualSupportAgent** in Activity Monitor. macOS will restart it.
+- **Uninstall** by choosing another system voice, then moving **Pocket Voice.app** to the Trash.
+
+See the [system voice guide](SystemVoice/README.md) for storage, privacy, compatibility and tests.
 
 ## Credits
 
-- App source is [MIT licensed](LICENSE).
-- [Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts) provides the MIT-licensed engine.
-- The [model files](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning) are licensed CC BY 4.0. See [Kyutai’s voice credits](https://huggingface.co/kyutai/tts-voices).
+[App source](LICENSE) and [Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts) are MIT licensed. The [English model and Alba embedding](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning) are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [Kyutai’s voice credits](https://huggingface.co/kyutai/tts-voices).

@@ -45,13 +45,20 @@ struct ModelAssets {
     func location(_ name: String) -> URL { directory.appendingPathComponent(name) }
 
     func install(progress: @escaping @Sendable (Int64) -> Void) async throws {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let marker = location("verified")
         if FileManager.default.fileExists(atPath: marker.path) {
             try FileManager.default.removeItem(at: marker)
         }
+        try await prepare(Self.files, progress: progress)
+        try Task.checkCancellation()
+        try Data().write(to: marker, options: .atomic)
+    }
+
+    // The system voice only needs Alba. Only the full menu bar setup writes the marker.
+    func prepare(_ assets: [Asset], progress: @escaping @Sendable (Int64) -> Void) async throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var completed: Int64 = 0
-        for asset in Self.files {
+        for asset in assets {
             try Task.checkCancellation()
             let destination = location(asset.name)
             if try !matches(destination, asset) {
@@ -78,8 +85,6 @@ struct ModelAssets {
             completed += asset.size
             progress(completed)
         }
-        try Task.checkCancellation()
-        try Data().write(to: marker, options: .atomic)
     }
 
     private static func preset(_ voice: String, size: Int64, sha256: String) -> Asset {
