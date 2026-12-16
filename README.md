@@ -6,10 +6,10 @@ Use **Alba (Pocket TTS)** as an English system voice on your Mac. Select text, p
 
 You need macOS 14 or newer, Apple Silicon or an Intel Mac with AVX2, and Apple’s Command Line Tools. If you haven’t used Git on this Mac, run `xcode-select --install` in Terminal and finish the installation first.
 
-**1. Paste this into Terminal.** If you already have this branch checked out, run just `./install.sh` in the repository.
+**1. Paste this into Terminal.** If you already cloned the repository, run `git pull --ff-only && ./install.sh` from its folder on `main`.
 
 ```sh
-git clone --branch system-voice https://github.com/huevi/pocket-speak.git &&
+git clone https://github.com/huevi/pocket-speak.git &&
 cd pocket-speak &&
 ./install.sh
 ```
