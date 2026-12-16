@@ -95,21 +95,28 @@ public final class AlbaAudioUnit: AVSpeechSynthesisProviderAudioUnit {
         let tokenizer = NLTokenizer(unit: .sentence)
         tokenizer.string = text
         var result: [String] = []
+        var current = ""
         var start = text.startIndex
-        var end = start
-        for sentence in tokenizer.tokens(for: text.startIndex..<text.endIndex) {
-            // Give nearby sentences a shared cadence without delaying the first
-            // audio buffer for a long passage. Never split inside a sentence.
-            let limit = result.isEmpty ? 180 : 400
-            if end > start && text[start..<sentence.upperBound].count > limit {
-                result.append(text[start..<end].trimmingCharacters(in: .whitespacesAndNewlines))
-                start = sentence.lowerBound
+        for range in tokenizer.tokens(for: text.startIndex..<text.endIndex) {
+            // NLTokenizer can put a boundary inside a URL at the query string.
+            let end = range.upperBound
+            if end < text.endIndex && !text[end].isWhitespace && !text[text.index(before: end)].isWhitespace {
+                continue
             }
-            end = sentence.upperBound
+            let sentence = text[start..<end].trimmingCharacters(in: .whitespacesAndNewlines)
+            start = end
+            guard !sentence.isEmpty else { continue }
+            // Keep the first chunk short so speech starts quickly; group the rest.
+            if current.isEmpty { current = sentence }
+            else if !result.isEmpty, current.count + sentence.count < 400 {
+                current += " " + sentence
+            } else {
+                result.append(current)
+                current = sentence
+            }
         }
-        let tail = text[start...].trimmingCharacters(in: .whitespacesAndNewlines)
-        if !tail.isEmpty { result.append(tail) }
-        return result
+        if !current.isEmpty { result.append(current) }
+        return result.isEmpty ? [text] : result
     }
 
     private static let logger = Logger(subsystem: "io.github.huevi.pocket-voice", category: "speech")

@@ -3,8 +3,7 @@ import Foundation
 @main struct NumberChecks {
     static func main() {
         let examples = [
-            ("The customer dashboard is perfectly correct. It shows $4.20.",
-             "The customer dashboard is perfectly correct. It shows four dollars and twenty cents."),
+            ("It shows $4.20.", "It shows four dollars and twenty cents."),
             ("The total is $1,234.05, up 12.5% from 1,000 orders.",
              "The total is one thousand two hundred thirty-four dollars and five cents, up twelve point five percent from one thousand orders."),
             ("It shows $1.01, $0.05 and $4.00.", "It shows one dollar and one cent, five cents and four dollars."),
@@ -31,12 +30,18 @@ import Foundation
                 failures += 1
             }
         }
+        let first = "The customer dashboard is perfectly correct."
+        let grouped = AlbaAudioUnit.chunks("\(first) It shows $4.20. Is that right?")
+        if grouped != [first, "It shows four dollars and twenty cents. Is that right?"] {
+            print("Unexpected sentence grouping: \(grouped)")
+            failures += 1
+        }
         let sentence = "Here is one short sentence."
         let passage = Array(repeating: sentence, count: 45).joined(separator: " ")
         let chunks = AlbaAudioUnit.chunks(passage)
         precondition(chunks.count > 1 && chunks.joined(separator: " ") == passage)
-        precondition(chunks[0].count <= 180 && chunks.allSatisfy { $0.count <= 400 })
+        precondition(chunks[0] == sentence && chunks.allSatisfy { $0.count <= 400 })
         guard failures == 0 else { print("\(failures) failures"); exit(1) }
-        print("\(examples.count) number checks and long passage check passed.")
+        print("\(examples.count) number checks, sentence grouping and long passage checks passed.")
     }
 }

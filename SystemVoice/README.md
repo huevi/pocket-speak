@@ -32,7 +32,7 @@ Run `swiftc SystemVoice/ReadingLayout.swift Tests/LayoutChecks.swift -o build/la
 
 ## Reading numbers
 
-Alba spells out amounts, decimals, percentages and ordinary counts before synthesis. For example, `$4.20` becomes “four dollars and twenty cents” while `4.20` becomes “four point two zero.” The system voice recognizes $, £, €, and ₹ with a decimal point and optional Western or Indian comma grouping. Dates, versions and other structured identifiers are left to the engine. Short adjacent sentences share a single synthesis request.
+Alba spells out amounts, decimals, percentages and ordinary counts before synthesis. For example, `$4.20` becomes “four dollars and twenty cents” while `4.20` becomes “four point two zero.” The system voice recognizes $, £, €, and ₹ with a decimal point and optional Western or Indian comma grouping. Dates, versions and other structured identifiers are left to the engine. Within each paragraph or list item, Alba reads the first sentence separately and groups the remaining sentences into requests of up to 400 characters. Longer individual sentences stay intact.
 
 To check the examples, run `swiftc SystemVoice/AlbaAudioUnit.swift SystemVoice/SpeechRate.swift SystemVoice/SpokenNumbers.swift SystemVoice/ReadingLayout.swift Tests/NumberChecks.swift -o build/number-checks && build/number-checks` after building.
 
