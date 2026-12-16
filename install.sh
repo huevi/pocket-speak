@@ -66,7 +66,7 @@ cp Resources/english.yaml "$resources/"
 
 target="$arch-apple-macos14.0"
 xcrun swiftc -parse-as-library -application-extension -O -swift-version 5 -target "$target" \
-  -module-name AlbaSynthesizer SystemVoice/AlbaAudioUnit.swift SystemVoice/SpeechRate.swift \
+  -module-name AlbaSynthesizer SystemVoice/AlbaAudioUnit.swift SystemVoice/SpeechRate.swift SystemVoice/SpokenNumbers.swift SystemVoice/ReadingLayout.swift \
   -Xlinker -e -Xlinker _NSExtensionMain -o "$appex/Contents/MacOS/AlbaSynthesizer"
 xcrun swiftc -parse-as-library -O -swift-version 5 -target "$target" \
   -module-name PocketVoice SystemVoice/HostApp.swift -o "$app/Contents/MacOS/PocketVoice"

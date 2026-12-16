@@ -22,6 +22,20 @@ python3 Tests/SystemVoiceSmoke.py
 
 The test checks the macOS voice registry and renders a WAV file through the named voice. To check the actual shortcut, monitor `/usr/bin/log stream --level info --predicate 'subsystem == "io.github.huevi.pocket-voice"'` for generated frames while reading a selection.
 
+## Lists and paragraphs
+
+Alba phrases each marked item separately. At normal speed the target pause is 440 ms between items, 540 ms around Markdown headings and 640 ms between paragraphs separated by a blank line. Pauses scale with the speed picker and include the model’s own quiet audio.
+
+Common bullet glyphs, Markdown lists, nested items, checkboxes and numbered steps are recognized. Item numbers are spoken. Checkbox marks are silent, so check state is not announced. An unmarked line continues the current item. If an app strips the markers and line breaks, Alba reads the selection as ordinary prose.
+
+Run `swiftc SystemVoice/ReadingLayout.swift Tests/LayoutChecks.swift -o build/layout-checks && build/layout-checks` after building. The installed voice test also measures pauses in three list styles.
+
+## Reading numbers
+
+Alba spells out amounts, decimals, percentages and ordinary counts before synthesis. For example, `$4.20` becomes “four dollars and twenty cents” while `4.20` becomes “four point two zero.” The system voice recognizes $, £, €, and ₹ with a decimal point and optional Western or Indian comma grouping. Dates, versions and other structured identifiers are left to the engine. Short adjacent sentences share a single synthesis request.
+
+To check the examples, run `swiftc SystemVoice/AlbaAudioUnit.swift SystemVoice/SpeechRate.swift SystemVoice/SpokenNumbers.swift SystemVoice/ReadingLayout.swift Tests/NumberChecks.swift -o build/number-checks && build/number-checks` after building.
+
 ## Playback speed
 
 Use the speed button on the floating Speak Selection controller while Alba reads. The extension adjusts each chunk offline with AVAudioUnitTimePitch and passes the original samples through at 1×. On macOS 27, the controller sends SSML percentages that differ from its labels. For example, 175% means 1.25×. The extension maps those exact presets to the matching speeds, so another app sending the same percentages will also get the controller mapping. One rate applies to the whole request.

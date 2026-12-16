@@ -86,29 +86,30 @@ public final class AlbaAudioUnit: AVSpeechSynthesisProviderAudioUnit {
         }
         // Fallback: strip tags.
         let stripped = ssml.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
-        return stripped.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+        return stripped.replacingOccurrences(of: "\\h+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    static func chunks(_ text: String) -> [String] {
+    static func chunks(_ input: String) -> [String] {
+        let text = SpokenNumbers.expand(input)
         let tokenizer = NLTokenizer(unit: .sentence)
         tokenizer.string = text
         var result: [String] = []
-        var current = ""
-        for range in tokenizer.tokens(for: text.startIndex..<text.endIndex) {
-            let sentence = text[range].trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !sentence.isEmpty else { continue }
-            // Keep the first chunk short so speech starts quickly; group the rest.
-            if current.isEmpty { current = sentence }
-            else if !result.isEmpty, current.count + sentence.count < 400 {
-                current += " " + sentence
-            } else {
-                result.append(current)
-                current = sentence
+        var start = text.startIndex
+        var end = start
+        for sentence in tokenizer.tokens(for: text.startIndex..<text.endIndex) {
+            // Give nearby sentences a shared cadence without delaying the first
+            // audio buffer for a long passage. Never split inside a sentence.
+            let limit = result.isEmpty ? 180 : 400
+            if end > start && text[start..<sentence.upperBound].count > limit {
+                result.append(text[start..<end].trimmingCharacters(in: .whitespacesAndNewlines))
+                start = sentence.lowerBound
             }
+            end = sentence.upperBound
         }
-        if !current.isEmpty { result.append(current) }
-        return result.isEmpty ? [text] : result
+        let tail = text[start...].trimmingCharacters(in: .whitespacesAndNewlines)
+        if !tail.isEmpty { result.append(tail) }
+        return result
     }
 
     private static let logger = Logger(subsystem: "io.github.huevi.pocket-voice", category: "speech")
@@ -116,7 +117,13 @@ public final class AlbaAudioUnit: AVSpeechSynthesisProviderAudioUnit {
     static func stream(_ text: String, speed: Float, into state: StreamState, generation: Int) {
         defer { state.finish(generation) }
         guard !text.isEmpty, let resources = Bundle.main.resourceURL else { return }
-        for chunk in chunks(text) {
+        let parts = ReadingLayout.blocks(text).flatMap { block in
+            chunks(block.text).enumerated().map { i, sentence in
+                ReadingLayout.Block(text: sentence, before: i == 0 ? block.before : .none)
+            }
+        }
+        for (index, part) in parts.enumerated() {
+            let chunk = part.text
             guard state.isCurrent(generation) else { return }
             let output = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
             defer { try? FileManager.default.removeItem(at: output) }
@@ -148,8 +155,10 @@ public final class AlbaAudioUnit: AVSpeechSynthesisProviderAudioUnit {
                     Self.logger.error("Time stretch failed. Using original audio.")
                     samples = try SpeechRate.adjust(buffer, speed: 1)
                 }
-                guard state.append(samples, generation) else { return }
-                logger.info("Alba generated \(buffer.frameLength, privacy: .public) frames, rendered \(samples.count, privacy: .public) at \(speed, privacy: .public)x")
+                let after = index + 1 < parts.count ? parts[index + 1].before : .none
+                let paced = ReadingLayout.paced(samples, before: part.before, after: after, speed: speed)
+                guard state.append(paced, generation) else { return }
+                logger.info("Alba generated \(buffer.frameLength, privacy: .public) frames, rendered \(paced.count, privacy: .public) at \(speed, privacy: .public)x")
             } catch {
                 logger.error("Local synthesis failed: \(error.localizedDescription, privacy: .public)")
                 return

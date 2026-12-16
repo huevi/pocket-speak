@@ -43,3 +43,20 @@ with tempfile.TemporaryDirectory() as tmp:
             print(f"{wpm} wpm: {duration:.2f}s")
     slow, normal, fast = durations
     assert slow > normal * 1.25 and normal > fast * 1.25, "Speaking rate ignored"
+
+    # Measure only internal silence, excluding the leading and trailing padding.
+    for marker in ("•", "-", "*"):
+        items = ("Revenue increased by 20%", "Expenses decreased by 10%", "Profit improved by 30%")
+        text = "\n".join(f"{marker} {item}" for item in items)
+        output = Path(tmp) / "items.wav"
+        run("say", "-v", "Alba (Pocket TTS)", "-o", str(output),
+            "--data-format=LEI16@24000", "--", text, timeout=20)
+        with wave.open(str(output)) as audio:
+            samples = array.array("h", audio.readframes(audio.getnframes()))
+            interval = audio.getframerate() // 200
+        audible = [i for i in range(0, len(samples), interval)
+                   if max(map(abs, samples[i:i+interval])) >= 260]
+        gaps = [(b - a - interval) / (200 * interval) for a, b in zip(audible, audible[1:])
+                if b - a > 70 * interval]
+        assert len(gaps) == 2 and all(0.39 <= gap <= 0.56 for gap in gaps), (marker, gaps)
+        print(f"{marker} item pauses: {gaps} seconds")
